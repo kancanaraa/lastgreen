@@ -1,0 +1,22 @@
+{
+  "name": "lastgreen-local",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "lastgreen": "src/cli.js"
+  },
+  "engines": {
+    "node": ">=22.14"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "demo": "node example/demo.js"
+  },
+  "dependencies": {
+    "playwright": "1.66.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.2"
+  }
+}

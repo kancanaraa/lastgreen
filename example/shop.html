@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="tr">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Kıyı Kahve · Demo</title>
+  <style>
+    body {
+      background: #ede7db;
+      color: #3b231a;
+      font: 18px/1.5 system-ui;
+      margin: 8vh auto;
+      padding: 18px;
+      max-width: 540px;
+    }
+    main {
+      padding: 32px;
+      border-radius: 20px;
+      background: #fffaf0;
+    }
+    h1 {
+      font: 48px Georgia;
+      margin: 18px 0;
+    }
+    button {
+      background: #264c38;
+      color: white;
+      padding: 13px;
+      border-radius: 10px;
+      border: none;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    small {
+      letter-spacing: 3px;
+    }
+    b {
+      display: block;
+      font-size: 24px;
+      margin: 20px 0;
+    }
+  </style>
+  <main>
+    <small>KIYI / DENEME MAĞAZASI</small>
+    <h1>Filtre kahve</h1>
+    <p>250 g · 150 TL</p>
+    <button id="add">Sepete ekle</button>
+    <button id="coupon">Kupon uygula</button> <b id="total">0 TL</b
+    ><button id="pay">Ödemeyi dene</button>
+    <p id="status"></p>
+    <small>Gerçek ödeme alınmaz.</small>
+  </main>
+  <script>
+    const version = VERSION;
+    let units = 0,
+      discount = false;
+    const el = (id) => document.getElementById(id);
+    function update() {
+      el("total").textContent = units * (discount ? 135 : 150) + " TL";
+      el("status").textContent = "";
+    }
+    el("add").onclick = () => {
+      units++;
+      update();
+    };
+    el("coupon").onclick = () => {
+      discount = version >= 2;
+      update();
+      if (!discount) el("status").textContent = "Kupon hazır değil";
+    };
+    el("pay").onclick = () => {
+      if (!units) el("status").textContent = "Sepet boş";
+      else if (version === 3) el("status").textContent = "Ödeme hatası";
+      else
+        el("status").innerHTML =
+          '<strong id="receipt">Sipariş tamamlandı</strong>';
+    };
+  </script>
+</html>

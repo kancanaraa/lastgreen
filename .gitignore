@@ -1,0 +1,6 @@
+node_modules/
+.lastgreen/
+.demo/
+*.log
+.env*
+dist/

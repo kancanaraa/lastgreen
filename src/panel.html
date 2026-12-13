@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="tr">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>LastGreen · Teslim paneli</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #f5f6f1;
+      color: #1a312d;
+      font: 15px/1.5 system-ui;
+      margin: auto;
+      width: min(1120px, 93%);
+      padding-bottom: 48px;
+    }
+    header,
+    .row,
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    header {
+      padding: 24px 0;
+    }
+    header b {
+      font-size: 22px;
+      letter-spacing: -1px;
+    }
+    header b:before {
+      content: "◩";
+      color: #1b8762;
+      margin-right: 8px;
+    }
+    small,
+    footer {
+      font-size: 13px;
+      color: #59736a;
+    }
+    a {
+      color: #006849;
+      text-underline-offset: 4px;
+    }
+    .hero {
+      background: #113e33;
+      color: white;
+      padding: clamp(22px, 4vw, 42px);
+      border-radius: 22px;
+      margin-bottom: 30px;
+    }
+    .hero small {
+      color: #aef4b4;
+      font-weight: 700;
+      letter-spacing: 2px;
+    }
+    .hero p {
+      margin: 7px 0;
+      color: #d6ede4;
+    }
+    h1,
+    h2,
+    h3 {
+      letter-spacing: -0.04em;
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(29px, 4vw, 48px);
+      line-height: 1.1;
+      margin: 14px 0;
+    }
+    h2 {
+      font-size: 23px;
+    }
+    h3 {
+      font-size: 17px;
+    }
+    code {
+      font:
+        600 15px Consolas,
+        monospace;
+    }
+    .btn {
+      display: inline-block;
+      text-decoration: none;
+      background: #c1ff90;
+      color: #14372b;
+      font-weight: 650;
+      padding: 12px 18px;
+      border-radius: 10px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
+      gap: 24px;
+    }
+    section,
+    button {
+      background: white;
+      border: 1px solid #dbe3db;
+      border-radius: 16px;
+      padding: 22px;
+    }
+    button {
+      font: inherit;
+      color: inherit;
+      display: block;
+      width: 100%;
+      margin-top: 10px;
+      cursor: pointer;
+      padding: 16px;
+      text-align: left;
+    }
+    button[aria-pressed="true"],
+    button:hover {
+      border-color: #187151;
+      background: #e5f4e7;
+    }
+    button small {
+      display: block;
+      margin-top: 8px;
+    }
+    .tag {
+      background: #e3f4e9;
+      color: #006048;
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .bad {
+      color: #a33721;
+      background: #ffede2;
+    }
+    .test {
+      border-top: 1px solid #dae3dc;
+      padding: 18px 0;
+    }
+    .test:last-child {
+      padding-bottom: 0;
+    }
+    pre {
+      font:
+        13px/1.5 Consolas,
+        monospace;
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #f7f4ef;
+      padding: 14px;
+      border-radius: 10px;
+      max-height: 180px;
+      overflow: auto;
+    }
+    p,
+    div {
+      overflow-wrap: anywhere;
+    }
+    summary {
+      cursor: pointer;
+      color: #226244;
+    }
+    details {
+      margin-top: 12px;
+    }
+    img,
+    video {
+      width: 100%;
+      border-radius: 9px;
+      margin-top: 12px;
+    }
+    footer {
+      margin-top: 24px;
+    }
+    #runs {
+      max-height: 75vh;
+      overflow: auto;
+    }
+    #alert {
+      color: #942f22;
+    }
+    @media (max-width: 740px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      #runs {
+        max-height: 290px;
+      }
+      section {
+        padding: 16px;
+      }
+      .hero {
+        margin-bottom: 18px;
+      }
+    }
+  </style>
+  <header>
+    <b>LastGreen</b>
+    <nav>
+      <small id="project"></small
+      ><a href="/handoff.md" download>Devir notunu indir ↓</a>
+    </nav>
+  </header>
+  <div role="status" id="alert"></div>
+  <div class="hero row">
+    <div>
+      <small>ÖNERİLEN TESLİM</small>
+      <h1 id="title">Kontrol ediliyor…</h1>
+      <p id="caption"></p>
+      <p id="live"></p>
+    </div>
+    <div id="open"></div>
+  </div>
+  <main class="grid">
+    <aside>
+      <div class="row">
+        <h2>Kontrol geçmişi</h2>
+        <small id="total"></small>
+      </div>
+      <div id="runs"></div>
+    </aside>
+    <section id="detail"></section>
+  </main>
+  <footer>
+    Yerel kayıt · Yeşil sonuç yalnızca tanımlı zorunlu testleri kapsar. Daha
+    fazla isteğe bağlı testi geçen sürüm önceliklidir. Eşitlikte en yeni kontrol
+    seçilir.
+  </footer>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const esc = (v) =>
+      String(v)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    const tag = (t, bad = false) =>
+      '<span class="tag ' + (bad ? "bad" : "") + '">' + esc(t) + "</span>";
+    const state = (r) =>
+      r.digest && !r.intact
+        ? tag("Değişmiş", true)
+        : r.status === "green"
+          ? tag("Geçti")
+          : tag(r.status === "red" ? "Başarısız" : "Hata", true);
+    const date = (r) => new Date(r.finished).toLocaleString("tr-TR");
+    const link = (r, file, t, style = "") =>
+      '<a target="_blank" rel="noopener" class="' +
+      style +
+      '" href="/runs/' +
+      r.id +
+      "/" +
+      file +
+      '">' +
+      t +
+      "</a>";
+    let data,
+      selected,
+      last = "";
+    function show(id) {
+      selected = id;
+      const r = data.rows.find((x) => x.id === id);
+      for (const b of $("runs").children)
+        b.setAttribute("aria-pressed", b.dataset.id === id);
+      if (!r) {
+        $("detail").textContent =
+          "Henüz sonuç yok. Bir Git kaydını lastgreen check ile doğrula.";
+        return;
+      }
+      const prefix = "/runs/" + r.id + "/";
+      $("detail").innerHTML =
+        '<div class="row"><h2>' +
+        esc(r.commit.slice(0, 10)) +
+        "</h2>" +
+        state(r) +
+        "</div><p><small>" +
+        date(r) +
+        " · " +
+        ((r.finished - r.started) / 1000).toFixed(1) +
+        " sn · " +
+        r.checks.filter((t) => t.ok).length +
+        "/" +
+        r.checks.length +
+        " test</small></p>" +
+        "<nav>" +
+        link(r, "build.log", "Derleme günlüğü ↗") +
+        (r.intact ? link(r, "open", "Bu sürümü dene ↗") : "") +
+        "</nav>" +
+        (r.error ? "<pre>" + esc(r.error) + "</pre>" : "") +
+        (r.digest && !r.intact
+          ? "<p>Dosyalar eksik veya değişti. Yeniden doğrulayın.</p>"
+          : "") +
+        "<p></p>" +
+        r.checks
+          .map(
+            (t, i) =>
+              '<div class="test"><div class="row"><h3>' +
+              esc(t.name) +
+              "</h3>" +
+              tag(t.ok ? "✓ Geçti" : "× Başarısız", !t.ok) +
+              "</div><small>" +
+              (t.required ? "Zorunlu" : "İsteğe bağlı") +
+              "</small>" +
+              (t.error ? "<pre>" + esc(t.error) + "</pre>" : "") +
+              (t.image
+                ? '<details><summary>Ekran görüntüsü</summary><img loading="lazy" alt="Test sonu" src="' +
+                  prefix +
+                  i +
+                  '.png"></details>'
+                : "") +
+              (t.video
+                ? '<details><summary>Test kaydı</summary><video controls preload="none" src="' +
+                  prefix +
+                  i +
+                  '.webm"></video></details>'
+                : "") +
+              "</div>",
+          )
+          .join("");
+    }
+    async function update() {
+      try {
+        const res = await fetch("/api");
+        if (!res.ok) throw Error();
+        const raw = await res.text();
+        $("alert").textContent = "";
+        if (last === raw) return;
+        data = JSON.parse(raw);
+        const { rows, best, active } = data;
+        $("project").textContent = data.name;
+        $("title").textContent = best
+          ? "Hazır · " + best.commit.slice(0, 9)
+          : "Doğrulanmış teslim yok";
+        $("caption").textContent = best
+          ? best.checks.filter((t) => t.ok).length +
+            "/" +
+            best.checks.length +
+            " test geçti. " +
+            (best.id === rows[0].id
+              ? "Son kontrol öneriliyor."
+              : "Son kontrol yerine önceki başarılı sürüm seçildi.")
+          : "Zorunlu testlerin tümü geçmeli.";
+        $("live").textContent = active
+          ? "Şimdi sınanıyor · " + active.slice(0, 9)
+          : "";
+        $("open").innerHTML = best
+          ? link(best, "open", "Çalışan sürümü aç ↗", "btn")
+          : "";
+        $("total").textContent = rows.length + " kayıt";
+        $("runs").replaceChildren(
+          ...rows.map((r) => {
+            const b = document.createElement("button");
+            b.dataset.id = r.id;
+            b.innerHTML =
+              '<div class="row"><code>' +
+              esc(r.commit.slice(0, 9)) +
+              "</code>" +
+              state(r) +
+              "</div><small>" +
+              date(r) +
+              (best?.id === r.id ? " · Önerilen" : "") +
+              "</small>";
+            b.onclick = () => show(r.id);
+            return b;
+          }),
+        );
+        show(selected ?? rows[0]?.id);
+        last = raw;
+      } catch {
+        $("alert").textContent =
+          "Sunucuya ulaşılamadı. Yerel LastGreen sürecini kontrol edin.";
+      } finally {
+        setTimeout(update, 5000);
+      }
+    }
+    update();
+  </script>
+</html>
