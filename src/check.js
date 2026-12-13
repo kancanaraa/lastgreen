@@ -74,6 +74,7 @@ export async function verify(p, revision = "HEAD") {
   const r = {
     id: newId(),
     commit,
+    subject: git(p.root, "log", "-1", "--format=%s", commit).slice(0, 160),
     scope: p.scope,
     started: Date.now(),
     status: "error",
@@ -85,7 +86,7 @@ export async function verify(p, revision = "HEAD") {
   await mkdir(dir);
   const temp = await mkdtemp(join(tmpdir(), "lastgreen-"));
   const work = join(temp, "work");
-  let phase = "Klonlama",
+  let phase = "Clone",
     server,
     browser;
   const run = (cwd, program, ...args) =>
@@ -107,11 +108,12 @@ export async function verify(p, revision = "HEAD") {
     await run(work, "npm", "ci", "--include=dev", "--no-audit", "--no-fund");
     phase = "npm run build";
     await run(work, "npm", "run", "build");
-    phase = "Statik çıktı";
+    phase = "Static build";
     const output = join(work, p.settings.output);
     r.digest = await digest(output);
     await cp(output, site, { recursive: true });
-    if ((await digest(site)) !== r.digest) throw Error("Kopya bütünlüğü bozuk");
+    if ((await digest(site)) !== r.digest)
+      throw Error("Build integrity check failed");
     phase = "Playwright";
     server = await preview(site);
     browser = await chromium.launch();
@@ -130,7 +132,9 @@ export async function verify(p, revision = "HEAD") {
       force: true,
       maxRetries: 4,
       retryDelay: 250,
-    }).catch((e) => console.warn("Geçici klasör kaldı:", temp, e.code));
+    }).catch((e) =>
+      console.warn("Could not remove temporary directory:", temp, e.code),
+    );
   }
   r.finished = Date.now();
   await save(p, r);

@@ -25,7 +25,7 @@ export const git = (cwd, ...args) =>
 export const template = {
   output: "dist",
   timeoutSeconds: 180,
-  checks: [{ name: "Ana sayfa", required: true, steps: [{ visible: "#app" }] }],
+  checks: [{ name: "Home page", required: true, steps: [{ visible: "#app" }] }],
 };
 
 export function validate(c) {
@@ -40,7 +40,7 @@ export function validate(c) {
     !c.checks.some((x) => x?.required === true)
   )
     throw Error(
-      "Çıktı klasörü, 1–3600 saniye süre sınırı ve en az bir zorunlu test gerekli.",
+      "Specify an output directory, a timeout of 1–3600 seconds and at least one required check.",
     );
   const names = new Set();
   for (const check of c.checks) {
@@ -52,7 +52,9 @@ export function validate(c) {
       !Array.isArray(check.steps) ||
       !check.steps.length
     )
-      throw Error("Her test için benzersiz ad, required ve adımlar gerekli.");
+      throw Error(
+        "Each check needs a unique name, a required flag and at least one step.",
+      );
     names.add(check.name);
     for (const step of check.steps) {
       const op = Object.keys(step ?? {})[0];
@@ -60,7 +62,7 @@ export function validate(c) {
         !["visible", "click", "fill", "text"].includes(op) ||
         Object.keys(step).length !== 1
       )
-        throw Error("Bilinmeyen adım: " + op);
+        throw Error("Unknown step: " + op);
       const pair = ["fill", "text"].includes(op);
       const args = pair ? step[op] : [step[op]];
       if (
@@ -70,10 +72,10 @@ export function validate(c) {
         !args[0].trim() ||
         (op === "text" && !args[1].trim())
       )
-        throw Error("Geçersiz adım: " + op);
+        throw Error("Invalid step: " + op);
     }
     if (!["visible", "text"].includes(Object.keys(check.steps.at(-1))[0]))
-      throw Error("Son adım visible veya text olmalı.");
+      throw Error("End each check with a visible or text assertion.");
   }
   return c;
 }
@@ -103,19 +105,19 @@ export async function digest(root) {
   const hash = createHash("sha256");
   async function walk(dir, rel = "") {
     if (!(await lstat(dir)).isDirectory())
-      throw Error("Geçersiz çıktı klasörü");
+      throw Error("Invalid output directory");
     for (const name of (await readdir(dir)).sort()) {
       const file = join(dir, name),
         info = await lstat(file);
       if (info.isDirectory()) await walk(file, rel + name + "/");
       else if (info.isFile())
         hash.update(JSON.stringify([rel + name, sha(await readFile(file))]));
-      else throw Error("Bağlantı veya özel dosya desteklenmiyor: " + name);
+      else throw Error("Unsupported link or special file: " + name);
     }
   }
   await walk(root);
   if (!(await lstat(join(root, "index.html"))).isFile())
-    throw Error("index.html eksik");
+    throw Error("Missing index.html");
   return hash.digest("hex");
 }
 
@@ -160,12 +162,16 @@ export async function history(p) {
     rows.push(r);
   }
   rows.sort((a, b) => b.finished - a.finished);
-  return { name: p.name, rows, best: pick(rows) };
+  const demo = await lstat(join(p.home, "demo.flag")).then(
+    (s) => s.isFile(),
+    () => false,
+  );
+  return { name: p.name, rows, best: pick(rows), demo };
 }
 
 export async function exportSite(p, to) {
   const { best } = await history(p);
-  if (!best) throw Error("Doğrulanmış teslim yok.");
+  if (!best) throw Error("No verified build available.");
   const target = resolve(to);
   await mkdir(target, { recursive: false });
   const source = artifact(p, best.id);
@@ -177,7 +183,7 @@ export async function exportSite(p, to) {
     });
   }
   if ((await digest(target)) !== best.digest)
-    throw Error("Kopya doğrulanamadı.");
+    throw Error("Could not verify the exported build.");
   return target;
 }
 
@@ -185,17 +191,19 @@ export function handoff({ name, best, rows }) {
   const lines = [
     "# LastGreen · " + name,
     "",
-    "Önerilen commit: " + (best?.commit ?? "Yok"),
-    "Son kontrol: " + (rows[0]?.commit ?? "Yok"),
+    "Recommended commit: " + (best?.commit ?? "None"),
+    "Latest check: " + (rows[0]?.commit ?? "None"),
     "",
   ];
   for (const r of new Set([best, rows[0]])) {
     if (!r) continue;
     lines.push(
       "## " + r.commit + " · " + r.status,
-      "Kayıt: " + r.id,
+      "Run ID: " + r.id,
       "SHA-256: " + (r.digest ?? "—"),
-      r.intact ? "Çıktı doğrulandı." : "Çıktı yok veya değişmiş.",
+      r.intact
+        ? "Build integrity verified."
+        : "Build files are missing or have changed.",
     );
     if (r.error) lines.push(r.error);
     for (const t of r.checks)
@@ -204,15 +212,15 @@ export function handoff({ name, best, rows }) {
           (t.ok ? "x" : " ") +
           "] " +
           t.name +
-          (t.required ? " (zorunlu)" : "") +
+          (t.required ? " (required)" : "") +
           (t.error ? " — " + t.error : ""),
       );
     lines.push("");
   }
   lines.push(
-    "## Devam",
-    "Son kontrolde geçmeyen adımları incele. Önerilen çıktıyı ayrı tut.",
-    "Kontrol edilmeyen işlevler hakkında garanti yok.",
+    "## Next steps",
+    "Review any failed steps in the latest run. Keep the recommended build separate.",
+    "Only the listed checks have been verified.",
     "",
   );
   return lines.join("\n");
@@ -253,10 +261,12 @@ export async function command(cwd, program, args, dir, seconds) {
       child.once("error", fail);
       child.once("close", ok);
     });
-    if (expired) throw Error("Süre sınırı aşıldı.");
+    if (expired) throw Error("Command timed out.");
     if (code !== 0)
       throw Error(
-        "Komut başarısız (çıkış " + code + "). Derleme günlüğüne bakın.",
+        "Command failed (exit code " +
+          code +
+          "). See the build log for details.",
       );
   } finally {
     clearTimeout(timer);

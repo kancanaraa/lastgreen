@@ -1,3 +1,4 @@
+import { unzipSync } from "fflate";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -30,7 +31,7 @@ import { dashboard } from "../src/server.js";
 import { verify } from "../src/check.js";
 import { fixture, commit } from "../example/demo.js";
 
-test("test politikası boş, belirsiz ve denetimsiz yapılandırmaları reddeder", () => {
+test("Reject incomplete configurations and missing assertions", () => {
   assert.equal(validate(template), template);
   for (const invalid of [
     { checks: [] },
@@ -43,7 +44,7 @@ test("test politikası boş, belirsiz ve denetimsiz yapılandırmaları reddeder
     assert.throws(() => validate({ ...template, ...invalid }));
 });
 
-test("zorunlu testler, bütünlük, isteğe bağlı puan ve eşitlik kuralı", () => {
+test("Rank verified builds by required checks, integrity, optional checks and time", () => {
   const good = {
     status: "green",
     intact: true,
@@ -65,17 +66,17 @@ test("zorunlu testler, bütünlük, isteğe bağlı puan ve eşitlik kuralı", (
   assert.equal(pick([good, later, { ...later, score: 0, finished: 3 }]), later);
 });
 
-test("süre sınırında komut sonlandırılır", async (t) => {
+test("Stop a command when it times out", async (t) => {
   const tmp = await mkdtemp(join(tmpdir(), "lg-timer-"));
   t.after(() => rm(tmp, { recursive: true, force: true }));
   await assert.rejects(
     command(tmp, process.execPath, ["-e", "setInterval(()=>{},5000)"], tmp, 1),
-    /Süre/,
+    /timed out/,
   );
 });
 
 test(
-  "Vite, Chromium, panel, dışa aktarma ve geri dönüş",
+  "Verify Vite builds, dashboard, export and fallback in Chromium",
   { timeout: 240000 },
   async (t) => {
     const root = await mkdtemp(join(tmpdir(), "lg-integration-"));
@@ -90,7 +91,7 @@ test(
     assert.deepEqual(pending(p.root, c, b), [b]);
     assert.deepEqual(pending(p.root, c, c), []);
     assert.equal((await history(p)).best, null);
-    await assert.rejects(exportSite(p, join(root, "none")), /teslim/);
+    await assert.rejects(exportSite(p, join(root, "none")), /verified build/);
     await appendFile(join(p.root, "index.html"), "<!--uncommitted-->");
     const one = await verify(p, a),
       two = await verify(p, b),
@@ -117,7 +118,9 @@ test(
     const errors = [];
     page.on("pageerror", (err) => errors.push(err.message));
     await page.goto(ui.url);
+    assert.match(await (await fetch(ui.url + "/license")).text(), /MIT License/);
     await page.waitForSelector("#runs button");
+    assert.match(await page.innerText("#demo"), /No payments are processed/);
     assert.equal(await page.locator("#runs button").count(), 3);
     assert.match(
       await page.locator("#title").innerText(),
@@ -129,13 +132,41 @@ test(
         await page.evaluate(() => document.body.scrollWidth <= innerWidth),
       );
     }
+    assert.equal(await page.locator("html").getAttribute("lang"), "en");
+    await page.waitForSelector(".pair canvas");
+    assert.equal(await page.locator(".pair canvas").count(), 2);
+    await page.click(".test:nth-last-child(2) .compare");
+    await page.locator("#split").press("ArrowRight");
+    assert.equal(await page.locator("#split").inputValue(), "51");
+    await page.keyboard.press("Escape");
+    await page.click("#theme");
+    assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+    await page.fill("#query", "checkout flow");
+    assert.equal(await page.locator("#runs button").count(), 1);
+    await page.fill("#query", "");
+    const zipUrl = ui.url + "/bundle/" + two.id + ".zip";
+    const archive = unzipSync(
+      new Uint8Array(await (await fetch(zipUrl)).arrayBuffer()),
+    );
+    for (const file of [
+      "site/index.html",
+      "verified/1.png",
+      "latest/1.webm",
+      "handoff.md",
+      "verified/result.json",
+    ])
+      assert.ok(archive[file]?.length, file);
+    assert.equal(
+      (await fetch(ui.url + "/bundle/" + three.id + ".zip")).status,
+      409,
+    );
     const [shop] = await Promise.all([
       page.waitForEvent("popup"),
       page.click("#open a"),
     ]);
     await shop.click("#add");
     await shop.click("#pay");
-    assert.match(await shop.innerText("#receipt"), /tamamlandı/);
+    assert.match(await shop.innerText("#receipt"), /Order confirmed/);
     assert.deepEqual(errors, []);
     assert.equal(
       (await fetch(ui.url + "/runs/" + three.id + "/1.png")).status,
@@ -164,6 +195,7 @@ test(
     await assert.rejects(exportSite(p, out), { code: "EEXIST" });
     await appendFile(join(artifact(p, two.id), "index.html"), "changed");
     assert.equal((await history(p)).best.id, one.id);
+    assert.equal((await fetch(zipUrl)).status, 409);
     assert.equal(
       (await fetch(ui.url + "/runs/" + two.id + "/open")).status,
       404,

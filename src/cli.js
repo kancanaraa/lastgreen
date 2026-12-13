@@ -7,8 +7,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 const [cmd = "help", arg] = process.argv.slice(2);
 const cwd = process.env.LASTGREEN_PROJECT || process.cwd();
 const help =
-  "lastgreen init | check [commit] | watch [port] | serve [port] | list | handoff | export <yeni-klasör>\n" +
-  "Proje kökünde çalıştırın veya LASTGREEN_PROJECT ile hedefi seçin. Yalnızca güvendiğiniz kodu çalıştırın.";
+  "lastgreen init | check [commit] | watch [port] | serve [port] | list | handoff | export <new-directory>\n" +
+  "Run in your project root or set LASTGREEN_PROJECT. Only run trusted code.";
 function report(r) {
   console.log(
     r.commit.slice(0, 9),
@@ -20,7 +20,7 @@ function report(r) {
 async function main() {
   if (["help", "--help", "-h"].includes(cmd)) return console.log(help);
   const p = await project(cwd, cmd === "init");
-  if (cmd === "init") return console.log("Testleri düzenleyin:", p.file);
+  if (cmd === "init") return console.log("Edit your checks in", p.file);
   if (cmd === "check") {
     const r = await verify(p, arg);
     report(r);
@@ -29,7 +29,7 @@ async function main() {
   }
   if (cmd === "list") {
     const { best, rows } = await history(p);
-    console.log("Öneri:", best?.commit ?? "yok");
+    console.log("Recommended build:", best?.commit ?? "none");
     for (const r of rows) report(r);
     return;
   }
@@ -38,13 +38,13 @@ async function main() {
   if (!["watch", "serve"].includes(cmd)) throw Error(help);
   let active = null;
   const ui = await dashboard(p, Number(arg ?? 0), () => active);
-  console.log("LastGreen · " + ui.url + " · Ctrl+C ile kapat");
+  console.log("LastGreen · " + ui.url + " · Press Ctrl+C to stop");
   if (cmd === "serve") return;
   let stop = false,
     last = null;
   process.on("SIGINT", () => {
     stop = true;
-    console.log("Etkin kontrolün tamamlanması bekleniyor…");
+    console.log("Waiting for the current run to finish…");
   });
   try {
     while (!stop) {
@@ -69,9 +69,13 @@ async function main() {
 }
 main().catch((e) => {
   console.error(
-    e.code === "EEXIST" ? "Hedef zaten var. Üzerine yazılmadı." : e.message,
+    e.code === "EEXIST"
+      ? "Destination already exists. No files were overwritten."
+      : e.message,
   );
   if (e.code === "ENOENT")
-    console.error("Git, npm ve lastgreen init kurulumunu kontrol edin.");
+    console.error(
+      "Check that Git and npm are installed and run lastgreen init.",
+    );
   process.exitCode = 2;
 });

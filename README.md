@@ -1,5 +1,7 @@
 # LastGreen
 
+**Free and open source under the [MIT License](LICENSE).** All features run locally. No LastGreen account, subscription or API key is required.
+
 Keep a working web build when a coding agent breaks the next one.
 
 LastGreen watches local Git commits, builds each snapshot in a temporary clone,
@@ -8,7 +10,7 @@ switching branches, inspect the failing run, or hand off a Markdown report.
 
 ![Local dashboard with three builds](docs/dashboard.png)
 
-Local preview release · Turkish dashboard and CLI · [Türkçe plan](docs/PLAN.tr.md)
+Local preview release · English dashboard and CLI · [Implementation plan](docs/PLAN.md)
 
 ## Try a regression in three commits
 
@@ -23,7 +25,7 @@ npm run demo
 ```
 
 The demo creates a disposable Git repository under `.demo/`. Open the printed
-loopback URL. Click **Çalışan sürümü aç** for the recommended store. Select a run
+loopback URL. Click **Open verified build** for the recommended store. Select a run
 to inspect its logs, screenshots and videos. Stop with Ctrl+C.
 
 | Revision | Cart | Checkout | Coupon (optional) | Result |
@@ -31,6 +33,23 @@ to inspect its logs, screenshots and videos. Stop with Ctrl+C.
 | 1 | Pass | Pass | Fail | Eligible |
 | 2 | Pass | Pass | Pass | Recommended |
 | 3 | Pass | Fail | Pass | Rejected |
+
+## Review a regression
+
+The demo intentionally omits the order confirmation in revision 3. It has
+no payment integration. No money changes hands.
+
+- Search by commit, title, status or check with **/**. Choose any run.
+- **Compare** opens a draggable split view. For a newly failing check the
+  dashboard also crops the changed region from both screenshots. It counts
+  pixels where any RGB channel differs by more than 24 levels. This is a
+  visual aid only. The configured browser checks decide pass or fail.
+- **Replay** opens the recorded flow. The theme switch remembers your choice.
+- **Download ZIP** packages the verified site, Markdown handoff, check results
+  and available screenshots and videos for the recommended and latest runs.
+  The server verifies the site again and rejects stale recommendations. The
+  archive is assembled in memory with a 128 MiB input file limit. Review evidence
+  for sensitive information before sharing. For larger builds use CLI export.
 
 ## Verify your project
 

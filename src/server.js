@@ -1,3 +1,4 @@
+import { bundle } from "./bundle.js";
 import http from "node:http";
 import { readFile, stat, realpath } from "node:fs/promises";
 import { join, extname, sep } from "node:path";
@@ -44,7 +45,7 @@ async function listen(handler, port = 0) {
       );
     } catch {
       if (!res.headersSent) res.writeHead(404);
-      res.end("Bulunamadı");
+      res.end("Not found");
     }
   });
   await new Promise((ok, fail) =>
@@ -113,11 +114,42 @@ export async function dashboard(p, port = 0, active = () => null) {
   const server = await listen(async (path, res, req) => {
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'self'; frame-ancestors 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'",
+      "default-src 'self'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'",
     );
     if (path === "/") {
       res.setHeader("Content-Type", "text/html; charset=utf-8");
       res.end(ui);
+      return;
+    }
+    if (path === "/panel.js" || path === "/panel.css") {
+      res.setHeader("Content-Type", types[extname(path)]);
+      res.end(await readFile(new URL("." + path, import.meta.url)));
+      return;
+    }
+    const download = /^\/bundle\/([a-f0-9-]{36})\.zip$/.exec(path);
+    if (download) {
+      try {
+        const data = await bundle(p, download[1]);
+        res.setHeader(
+          "Content-Disposition",
+          'attachment; filename="lastgreen-' +
+            download[1].slice(0, 8) +
+            '.zip"',
+        );
+        res.setHeader("Content-Type", "application/zip");
+        res.end(data);
+      } catch {
+        res
+          .writeHead(409, { "Content-Type": "text/plain" })
+          .end(
+            "Cannot package this build. Check the recommendation, files and 128 MiB limit.",
+          );
+      }
+      return;
+    }
+    if (path === "/license") {
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.end(await readFile(new URL("../LICENSE", import.meta.url)));
       return;
     }
     if (path === "/api") {

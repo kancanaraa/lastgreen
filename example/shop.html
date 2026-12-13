@@ -1,55 +1,132 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>Kıyı Kahve · Demo</title>
+  <title>Coast Coffee · Demo checkout</title>
   <style>
+    * {
+      box-sizing: border-box;
+    }
     body {
-      background: #ede7db;
-      color: #3b231a;
-      font: 18px/1.5 system-ui;
-      margin: 8vh auto;
-      padding: 18px;
-      max-width: 540px;
+      margin: 0;
+      background: #f6f2ea;
+      color: #302a23;
+      font: 16px/1.55 system-ui;
     }
     main {
-      padding: 32px;
-      border-radius: 20px;
-      background: #fffaf0;
+      max-width: 510px;
+      margin: 6vh auto;
+      padding: 24px;
     }
-    h1 {
-      font: 48px Georgia;
-      margin: 18px 0;
+    header,
+    footer,
+    .line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
     }
-    button {
-      background: #264c38;
-      color: white;
-      padding: 13px;
-      border-radius: 10px;
-      border: none;
-      font-size: 15px;
-      cursor: pointer;
+    header {
+      margin-bottom: 26px;
+    }
+    header b {
+      font: bold 24px Georgia;
+      letter-spacing: -1px;
     }
     small {
-      letter-spacing: 3px;
+      font: 600 11px system-ui;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
     }
-    b {
-      display: block;
-      font-size: 24px;
-      margin: 20px 0;
+    section {
+      padding: 28px;
+      background: #fffcf6;
+      border: 1px solid #e4dbce;
+      border-radius: 18px;
+    }
+    .art {
+      background: #e8dfce;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+    h1 {
+      font: 36px Georgia;
+      margin: 6px 0;
+    }
+    button {
+      font: 600 14px system-ui;
+      background: #234a38;
+      color: white;
+      cursor: pointer;
+      padding: 13px;
+      border: 0;
+      border-radius: 9px;
+      flex: 1;
+    }
+    #coupon {
+      color: #244333;
+      background: #eeeade;
+    }
+    footer {
+      border-top: 1px solid #ddd4c9;
+      margin: 24px 0 16px;
+      padding-top: 16px;
+      font-weight: bold;
+    }
+    #pay {
+      width: 100%;
+    }
+    p {
+      margin: 0 0 22px;
+      color: #766856;
+    }
+    #status {
+      margin: 14px 0 0;
+      color: #9d3b1e;
+    }
+    #receipt {
+      color: #12643d;
+    }
+    aside {
+      text-align: center;
+      color: #736857;
+      margin: 16px 0;
+      font-size: 13px;
     }
   </style>
   <main>
-    <small>KIYI / DENEME MAĞAZASI</small>
-    <h1>Filtre kahve</h1>
-    <p>250 g · 150 TL</p>
-    <button id="add">Sepete ekle</button>
-    <button id="coupon">Kupon uygula</button> <b id="total">0 TL</b
-    ><button id="pay">Ödemeyi dene</button>
-    <p id="status"></p>
-    <small>Gerçek ödeme alınmaz.</small>
+    <header><b>Coast Coffee</b><small>Demo store</small></header>
+    <section>
+      <div class="art">
+        <svg width="160" height="140" viewBox="0 0 160 140" aria-hidden="true">
+          <ellipse cx="80" cy="126" rx="70" ry="10" fill="#c8bba6" />
+          <path fill="#1e493b" d="M37 6H123L120 25L128 124H32L40 25Z" />
+          <path stroke="#709180" d="M38 12H122M40 24H120M33 118H127" />
+          <rect x="46" y="38" width="68" height="67" fill="#f3d69b" />
+          <circle fill="#d36d47" cx="80" cy="59" r="12" />
+          <path fill="#234a38" d="M46 78Q65 59 80 75T114 72V90H46Z" />
+          <path stroke="#234a38" stroke-width="3" d="M60 97H100" />
+        </svg>
+      </div>
+      <small>Medium roast · 250 g</small>
+      <h1>House Blend</h1>
+      <p>150 TL per bag</p>
+      <div class="line">
+        <button id="add">Add to cart</button
+        ><button id="coupon">Apply 10% off</button>
+      </div>
+      <footer>
+        <span id="count">Cart total</span><span id="total">0 TL</span>
+      </footer>
+      <button id="pay">Try checkout</button>
+      <p id="status" role="status"></p>
+    </section>
+    <aside>Sample checkout only. No payment will be taken.</aside>
   </main>
   <script>
     const version = VERSION;
@@ -58,6 +135,8 @@
     const el = (id) => document.getElementById(id);
     function update() {
       el("total").textContent = units * (discount ? 135 : 150) + " TL";
+      el("count").textContent =
+        "Total · " + units + (units === 1 ? " bag" : " bags");
       el("status").textContent = "";
     }
     el("add").onclick = () => {
@@ -67,14 +146,17 @@
     el("coupon").onclick = () => {
       discount = version >= 2;
       update();
-      if (!discount) el("status").textContent = "Kupon hazır değil";
+      el("status").textContent = discount
+        ? ""
+        : "This discount is unavailable.";
     };
     el("pay").onclick = () => {
-      if (!units) el("status").textContent = "Sepet boş";
-      else if (version === 3) el("status").textContent = "Ödeme hatası";
+      if (!units) el("status").textContent = "Add an item to your cart first.";
+      else if (version === 3)
+        el("status").textContent = "Checkout failed. Please try again.";
       else
         el("status").innerHTML =
-          '<strong id="receipt">Sipariş tamamlandı</strong>';
+          '<strong id="receipt">Order confirmed</strong>';
     };
   </script>
 </html>
